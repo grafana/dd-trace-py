@@ -65,29 +65,6 @@ set(MEMALLOC_SOURCES
         ${COLLECTOR_DIR}/_memalloc_reentrant.cpp
 )
 
-set(STACK_SOURCES
-        ${PROFILING_DIR}/dd_wrapper/src/profiler_state.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/pyroscope/stack_ffi.cpp
-        ${PROFILING_DIR}/stack/src/echion/danger.cc
-        ${PROFILING_DIR}/stack/src/echion/frame.cc
-        ${PROFILING_DIR}/stack/src/echion/greenlets.cc
-        ${PROFILING_DIR}/stack/src/echion/interp.cc
-        ${PROFILING_DIR}/stack/src/echion/long.cc
-        ${PROFILING_DIR}/stack/src/echion/mirrors.cc
-        ${PROFILING_DIR}/stack/src/echion/stack_chunk.cc
-        ${PROFILING_DIR}/stack/src/echion/stacks.cc
-        ${PROFILING_DIR}/stack/src/echion/strings.cc
-        ${PROFILING_DIR}/stack/src/echion/tasks.cc
-        ${PROFILING_DIR}/stack/src/echion/threads.cc
-        ${PROFILING_DIR}/stack/src/echion/vm.cc
-        ${PROFILING_DIR}/stack/src/gc_frame_tracker.cpp
-        ${PROFILING_DIR}/stack/src/origin_task_links.cpp
-        ${PROFILING_DIR}/stack/src/sampler.cpp
-        ${PROFILING_DIR}/stack/src/span_links.cpp
-        ${PROFILING_DIR}/stack/src/stack_renderer.cpp
-        ${PROFILING_DIR}/stack/src/cpu_timer.cpp
-)
-
 set(FULL_EXTENSION_NAME "datadog_mem_profiler")
 
 add_library(pyroscope_common INTERFACE)
@@ -102,25 +79,10 @@ target_include_directories(pyroscope_common SYSTEM INTERFACE ${Python3_INCLUDE_D
 add_library(pyroscope_memalloc OBJECT ${MEMALLOC_SOURCES})
 target_link_libraries(pyroscope_memalloc PRIVATE pyroscope_common absl::flat_hash_map)
 
-add_library(pyroscope_stack OBJECT ${STACK_SOURCES})
-target_link_libraries(pyroscope_stack PRIVATE pyroscope_common)
-target_include_directories(pyroscope_stack PRIVATE ${PROFILING_DIR}/stack/include)
-target_include_directories(pyroscope_stack PRIVATE ${PROFILING_DIR}/dd_wrapper/include)
-target_include_directories(pyroscope_stack SYSTEM PRIVATE
-        ${PROFILING_DIR}/stack/echion
-)
-target_compile_definitions(pyroscope_stack PRIVATE
-        $<IF:$<BOOL:${APPLE}>,PL_DARWIN,PL_LINUX>
-)
-target_compile_options(pyroscope_stack PRIVATE -Wshadow -Wnon-virtual-dtor -Wold-style-cast)
-
 target_compile_options(pyroscope_memalloc PRIVATE -Werror)
-target_compile_options(pyroscope_stack PRIVATE -Werror)
-set_source_files_properties(${PROFILING_DIR}/stack/src/echion/vm.cc PROPERTIES COMPILE_OPTIONS -Wno-unused-function)
 
 add_library(${FULL_EXTENSION_NAME} STATIC
         $<TARGET_OBJECTS:pyroscope_memalloc>
-        $<TARGET_OBJECTS:pyroscope_stack>
 )
 set_target_properties(${FULL_EXTENSION_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 
